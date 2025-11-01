@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masroufy</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Theme Color -->
+    <meta name="theme-color" content="#667eea">
+    
+    <!-- Apple Touch Icon -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='15%' fill='%23667eea'/><text x='50%' y='50%' dy='.35em' text-anchor='middle' font-size='280' fill='white'>💰</text></svg>">
+    
+    <!-- iOS Web App -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Expense Tracker">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .container {
+            max-width: 900px;
+        }
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            padding: 20px;
+        }
+        .tag-badge {
+            display: inline-block;
+            margin: 5px;
+            padding: 8px 15px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        .tag-badge .remove-tag {
+            margin-left: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .expense-item {
+            padding: 15px;
+            margin: 10px 0;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            border-radius: 5px;
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        .stats-by-tag {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        .tag-stat-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-left: 4px solid #764ba2;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 10px 30px;
+            border-radius: 25px;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        .btn-custom:hover {
+            transform: scale(1.05);
+            color: white;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-center text-white mb-4">💰 Masroufy - Pocket money Tracker</h1>
+
+        <!-- Tag Creation Section -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">📋 Create Tags</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <input type="text" id="tagInput" class="form-control" placeholder="Enter tag name (e.g., Food, Transport, Entertainment)">
+                    </div>
+                    <div class="col-md-4">
+                        <button onclick="addTag()" class="btn btn-custom w-100">Add Tag</button>
+                    </div>
+                </div>
+                <div id="tagsList" class="mt-3"></div>
+            </div>
+        </div>
+
+        <!-- Expense Entry Section -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">💵 Add Expense</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Amount</label>
+                        <input type="number" id="amountInput" class="form-control" placeholder="Enter amount" step="0.01" min="0">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Category Tag</label>
+                        <select id="tagSelect" class="form-select">
+                            <option value="">Select a tag</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Date</label>
+                        <input type="date" id="dateInput" class="form-control">
+                    </div>
+                </div>
+                <button onclick="addExpense()" class="btn btn-custom w-100">Add Expense</button>
+                <div id="expensesList" class="mt-3"></div>
+            </div>
+        </div>
+
+        <!-- Statistics Section -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">📊 Statistics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label">From Date (Optional)</label>
+                        <input type="date" id="startDateInput" class="form-control" placeholder="Start date">
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label">To Date (Optional)</label>
+                        <input type="date" id="endDateInput" class="form-control" placeholder="End date">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button onclick="clearDateRange()" class="btn btn-outline-secondary w-100" title="Clear date range">Clear</button>
+                    </div>
+                </div>
+                <button onclick="calculateStatistics()" class="btn btn-custom w-100 mb-3">Calculate Statistics</button>
+                <div id="statisticsDisplay"></div>
+            </div>
+        </div>
+
+        <!-- Reset Data Section -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">🔄 Reset Data</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">Clear all tags and expenses and reset to default state.</p>
+                <button onclick="resetAllData()" class="btn btn-danger w-100">Reset All Data</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data storage
+        let tags = [];
+        let expenses = [];
+
+        // LocalStorage keys
+        const STORAGE_KEYS = {
+            TAGS: 'budgetTracker_tags',
+            EXPENSES: 'budgetTracker_expenses'
+        };
+
+        // Save data to localStorage
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.TAGS, JSON.stringify(tags));
+                localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(expenses));
+            } catch (error) {
+                console.error('Error saving to localStorage:', error);
+                alert('Failed to save data. Your browser storage might be full.');
+            }
+        }
+
+        // Load data from localStorage
+        function loadFromLocalStorage() {
+            try {
+                const savedTags = localStorage.getItem(STORAGE_KEYS.TAGS);
+                const savedExpenses = localStorage.getItem(STORAGE_KEYS.EXPENSES);
+
+                if (savedTags) {
+                    tags = JSON.parse(savedTags);
+                }
+
+                if (savedExpenses) {
+                    expenses = JSON.parse(savedExpenses);
+                }
+            } catch (error) {
+                console.error('Error loading from localStorage:', error);
+                alert('Failed to load saved data. Starting fresh.');
+            }
+        }
+
+        // Reset all data to default
+        function resetAllData() {
+            if (!confirm('Are you sure you want to delete ALL tags and expenses? This action cannot be undone!')) {
+                return;
+            }
+
+            tags = [];
+            expenses = [];
+            
+            // Clear localStorage
+            localStorage.removeItem(STORAGE_KEYS.TAGS);
+            localStorage.removeItem(STORAGE_KEYS.EXPENSES);
+
+            // Update displays
+            updateTagsList();
+            updateTagSelect();
+            updateExpensesList();
+            document.getElementById('statisticsDisplay').innerHTML = '';
+
+            alert('All data has been reset successfully!');
+        }
+
+        // Get today's date in YYYY-MM-DD format
+        function getTodayDate() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Initialize the application
+        function init() {
+            loadFromLocalStorage();
+            updateTagsList();
+            updateTagSelect();
+            updateExpensesList();
+            
+            // Set default date to today
+            document.getElementById('dateInput').value = getTodayDate();
+        }
+
+        // Add a new tag
+        function addTag() {
+            const tagInput = document.getElementById('tagInput');
+            const tagName = tagInput.value.trim();
+
+            if (tagName === '') {
+                alert('Please enter a tag name');
+                return;
+            }
+
+            if (tags.includes(tagName)) {
+                alert('This tag already exists');
+                return;
+            }
+
+            tags.push(tagName);
+            tagInput.value = '';
+            saveToLocalStorage();
+            updateTagsList();
+            updateTagSelect();
+        }
+
+        // Remove a tag
+        function removeTag(tagName) {
+            const hasExpenses = expenses.some(expense => expense.tag === tagName);
+            if (hasExpenses) {
+                if (!confirm(`There are expenses with the "${tagName}" tag. Are you sure you want to remove it?`)) {
+                    return;
+                }
+            }
+
+            tags = tags.filter(tag => tag !== tagName);
+            saveToLocalStorage();
+            updateTagsList();
+            updateTagSelect();
+        }
+
+        // Update the tags list display
+        function updateTagsList() {
+            const tagsList = document.getElementById('tagsList');
+            
+            if (tags.length === 0) {
+                tagsList.innerHTML = '<div class="empty-state">No tags created yet. Add your first tag above!</div>';
+                return;
+            }
+
+            tagsList.innerHTML = tags.map(tag => 
+                `<span class="tag-badge">
+                    ${tag}
+                    <span class="remove-tag" onclick="removeTag('${tag}')">×</span>
+                </span>`
+            ).join('');
+        }
+
+        // Update the tag select dropdown
+        function updateTagSelect() {
+            const tagSelect = document.getElementById('tagSelect');
+            
+            tagSelect.innerHTML = '<option value="">Select a tag</option>' + 
+                tags.map(tag => `<option value="${tag}">${tag}</option>`).join('');
+        }
+
+        // Add a new expense
+        function addExpense() {
+            const amountInput = document.getElementById('amountInput');
+            const tagSelect = document.getElementById('tagSelect');
+            const dateInput = document.getElementById('dateInput');
+            
+            const amount = parseFloat(amountInput.value);
+            const tag = tagSelect.value;
+            const dateValue = dateInput.value;
+
+            if (isNaN(amount) || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+
+            if (tag === '') {
+                alert('Please select a tag');
+                return;
+            }
+
+            if (dateValue === '') {
+                alert('Please select a date');
+                return;
+            }
+
+            // Format the date for display
+            const selectedDate = new Date(dateValue + 'T00:00:00');
+            const formattedDate = selectedDate.toLocaleDateString();
+
+            expenses.push({
+                id: Date.now(),
+                amount: amount,
+                tag: tag,
+                date: formattedDate,
+                dateValue: dateValue // Store the original date value for filtering
+            });
+
+            amountInput.value = '';
+            tagSelect.value = '';
+            dateInput.value = getTodayDate();
+            saveToLocalStorage();
+            updateExpensesList();
+        }
+
+        // Remove an expense
+        function removeExpense(id) {
+            expenses = expenses.filter(expense => expense.id !== id);
+            saveToLocalStorage();
+            updateExpensesList();
+        }
+
+        // Update the expenses list display
+        function updateExpensesList() {
+            const expensesList = document.getElementById('expensesList');
+            
+            if (expenses.length === 0) {
+                expensesList.innerHTML = '<div class="empty-state">No expenses added yet. Add your first expense above!</div>';
+                return;
+            }
+
+            expensesList.innerHTML = expenses.map(expense => 
+                `<div class="expense-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>${expense.tag}</strong> - $${expense.amount.toFixed(2)}
+                            <br>
+                            <small class="text-muted">${expense.date}</small>
+                        </div>
+                        <button onclick="removeExpense(${expense.id})" class="btn btn-sm btn-danger">Delete</button>
+                    </div>
+                </div>`
+            ).join('');
+        }
+
+        // Clear date range inputs
+        function clearDateRange() {
+            document.getElementById('startDateInput').value = '';
+            document.getElementById('endDateInput').value = '';
+        }
+
+        // Calculate and display statistics
+        function calculateStatistics() {
+            const statisticsDisplay = document.getElementById('statisticsDisplay');
+
+            if (expenses.length === 0) {
+                statisticsDisplay.innerHTML = '<div class="empty-state">No expenses to calculate. Add some expenses first!</div>';
+                return;
+            }
+
+            // Get date range filter values
+            const startDateInput = document.getElementById('startDateInput').value;
+            const endDateInput = document.getElementById('endDateInput').value;
+
+            // Filter expenses by date range
+            let filteredExpenses = expenses;
+            
+            if (startDateInput || endDateInput) {
+                filteredExpenses = expenses.filter(expense => {
+                    // Use the stored dateValue for comparison, or try to parse the display date
+                    const expenseDate = expense.dateValue || convertDisplayDateToValue(expense.date);
+                    
+                    if (!expenseDate) return true; // Include if we can't determine the date
+                    
+                    let includeExpense = true;
+                    
+                    if (startDateInput && expenseDate < startDateInput) {
+                        includeExpense = false;
+                    }
+                    
+                    if (endDateInput && expenseDate > endDateInput) {
+                        includeExpense = false;
+                    }
+                    
+                    return includeExpense;
+                });
+
+                if (filteredExpenses.length === 0) {
+                    statisticsDisplay.innerHTML = '<div class="empty-state">No expenses found in the selected date range.</div>';
+                    return;
+                }
+            }
+
+            // Calculate total
+            const total = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+
+            // Calculate total by tag
+            const totalByTag = {};
+            filteredExpenses.forEach(expense => {
+                if (!totalByTag[expense.tag]) {
+                    totalByTag[expense.tag] = 0;
+                }
+                totalByTag[expense.tag] += expense.amount;
+            });
+
+            // Build date range info
+            let dateRangeInfo = '';
+            if (startDateInput || endDateInput) {
+                const startDate = startDateInput ? new Date(startDateInput + 'T00:00:00').toLocaleDateString() : 'Beginning';
+                const endDate = endDateInput ? new Date(endDateInput + 'T00:00:00').toLocaleDateString() : 'Present';
+                dateRangeInfo = `<small>Period: ${startDate} - ${endDate}</small><br>`;
+            }
+
+            // Display statistics
+            let html = `
+                <div class="stats-card">
+                    <h3 class="mb-3">Total Expenses</h3>
+                    <h1 class="display-4">$${total.toFixed(2)}</h1>
+                    ${dateRangeInfo}
+                    <p class="mb-0">From ${filteredExpenses.length} expense(s)</p>
+                </div>
+
+                <div class="stats-by-tag">
+                    <h5 class="mb-3">Expenses by Category</h5>
+            `;
+
+            for (const [tag, amount] of Object.entries(totalByTag)) {
+                const percentage = ((amount / total) * 100).toFixed(1);
+                html += `
+                    <div class="tag-stat-item">
+                        <div>
+                            <strong>${tag}</strong>
+                            <br>
+                            <small class="text-muted">${percentage}% of total</small>
+                        </div>
+                        <div class="text-end">
+                            <h5 class="mb-0">$${amount.toFixed(2)}</h5>
+                        </div>
+                    </div>
+                `;
+            }
+
+            html += '</div>';
+            statisticsDisplay.innerHTML = html;
+        }
+
+        // Helper function to convert display date back to YYYY-MM-DD format
+        function convertDisplayDateToValue(displayDate) {
+            try {
+                // Parse the localized date string
+                const parts = displayDate.split('/');
+                if (parts.length === 3) {
+                    // Assuming MM/DD/YYYY format (common in US)
+                    const month = parts[0].padStart(2, '0');
+                    const day = parts[1].padStart(2, '0');
+                    const year = parts[2];
+                    return `${year}-${month}-${day}`;
+                }
+            } catch (error) {
+                console.error('Error converting date:', error);
+            }
+            return null;
+        }
+
+        // Register service worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then((registration) => {
+                        console.log('Service Worker registered successfully:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.log('Service Worker registration failed:', error);
+                    });
+            });
+        }
+
+        // Handle Enter key press
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('tagInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addTag();
+                }
+            });
+
+            document.getElementById('amountInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    document.getElementById('tagSelect').focus();
+                }
+            });
+
+            init();
+        });
+    </script>
+</body>
+</html>

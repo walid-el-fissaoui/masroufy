@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masroufy API</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #4ec9b0;
+            text-align: center;
+        }
+        pre {
+            background: #252526;
+            border: 1px solid #3e3e42;
+            border-radius: 5px;
+            padding: 20px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .info {
+            background: #264f78;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .copy-btn {
+            background: #0e639c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        .copy-btn:hover {
+            background: #1177bb;
+        }
+        .success-msg {
+            color: #4ec9b0;
+            margin-left: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 Masroufy API - Pocket money data</h1>
+        
+        <div class="info">
+            <strong>API Endpoint:</strong> /api<br>
+            <strong>Method:</strong> GET<br>
+            <strong>Content-Type:</strong> application/json<br>
+            <strong>Data Source:</strong> Browser localStorage
+        </div>
+
+        <button class="copy-btn" onclick="copyToClipboard()">📋 Copy JSON</button>
+        <span class="success-msg" id="successMsg">✓ Copied!</span>
+
+        <pre id="jsonOutput">Loading data...</pre>
+    </div>
+
+    <script>
+        // LocalStorage keys (must match the main app)
+        const STORAGE_KEYS = {
+            TAGS: 'budgetTracker_tags',
+            EXPENSES: 'budgetTracker_expenses'
+        };
+
+        // Load data from localStorage
+        function loadData() {
+            let tags = [];
+            let expenses = [];
+
+            try {
+                const savedTags = localStorage.getItem(STORAGE_KEYS.TAGS);
+                const savedExpenses = localStorage.getItem(STORAGE_KEYS.EXPENSES);
+
+                if (savedTags) {
+                    tags = JSON.parse(savedTags);
+                }
+
+                if (savedExpenses) {
+                    expenses = JSON.parse(savedExpenses);
+                }
+            } catch (error) {
+                console.error('Error loading from localStorage:', error);
+            }
+
+            return { tags, expenses };
+        }
+
+        // Calculate statistics by tag
+        function calculateStatsByTag(expenses) {
+            const statsByTag = {};
+            
+            expenses.forEach(expense => {
+                if (!statsByTag[expense.tag]) {
+                    statsByTag[expense.tag] = {
+                        tag: expense.tag,
+                        totalAmount: 0,
+                        count: 0,
+                        expenses: []
+                    };
+                }
+                
+                statsByTag[expense.tag].totalAmount += expense.amount;
+                statsByTag[expense.tag].count += 1;
+                statsByTag[expense.tag].expenses.push({
+                    id: expense.id,
+                    amount: expense.amount,
+                    date: expense.date,
+                    dateValue: expense.dateValue
+                });
+            });
+
+            return Object.values(statsByTag);
+        }
+
+        // Build the API response
+        function buildApiResponse() {
+            const data = loadData();
+            const totalExpenses = data.expenses.reduce((sum, expense) => sum + expense.amount, 0);
+            const statsByTag = calculateStatsByTag(data.expenses);
+
+            return {
+                success: true,
+                timestamp: new Date().toISOString(),
+                summary: {
+                    totalTags: data.tags.length,
+                    totalExpenses: data.expenses.length,
+                    totalAmount: parseFloat(totalExpenses.toFixed(2))
+                },
+                tags: data.tags,
+                expenses: data.expenses,
+                statsByTag: statsByTag
+            };
+        }
+
+        // Display the JSON data
+        function displayData() {
+            const apiResponse = buildApiResponse();
+            const jsonOutput = document.getElementById('jsonOutput');
+            jsonOutput.textContent = JSON.stringify(apiResponse, null, 2);
+        }
+
+        // Copy JSON to clipboard
+        function copyToClipboard() {
+            const apiResponse = buildApiResponse();
+            const jsonText = JSON.stringify(apiResponse, null, 2);
+            
+            navigator.clipboard.writeText(jsonText).then(() => {
+                const successMsg = document.getElementById('successMsg');
+                successMsg.style.display = 'inline';
+                setTimeout(() => {
+                    successMsg.style.display = 'none';
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                alert('Failed to copy to clipboard');
+            });
+        }
+
+        // Refresh data every 5 seconds
+        function startAutoRefresh() {
+            setInterval(() => {
+                displayData();
+            }, 5000);
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            displayData();
+            startAutoRefresh();
+        });
+
+        // Also expose as a global function for programmatic access
+        window.getMasroufyData = buildApiResponse;
+    </script>
+</body>
+</html>
